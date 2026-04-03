@@ -1,9 +1,10 @@
 import argparse
 import os
 import sys
+import json
 
 from .config import ( READ )
-from .utils import ( read_file, txt_to_json )
+from .utils import ( read_file )
 
 from openai import OpenAI
 
@@ -37,7 +38,7 @@ def main():
     if tool_calls:
         for tool in tool_calls:
             if tool.function.name == "Read":
-                arguments_dict = txt_to_json(tool.function.arguments)
+                arguments_dict = json.loads(tool.function.arguments)
                 file_content = read_file(arguments_dict['file_path'])
                 print(file_content)
 
