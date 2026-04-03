@@ -5,6 +5,11 @@ def read_file(path):
         file_content = file.read()
     return file_content    
 
+def write_file(path, content):
+    with open(path, 'w') as file:
+        file.write(content)
+    return "File overwritten successfully!"
+
 if __name__ == "__main__":
     pass
     # import sys

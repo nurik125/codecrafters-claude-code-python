@@ -3,8 +3,8 @@ import os
 import sys
 import json
 
-from .config import ( READ )
-from .utils import ( read_file )
+from .config import *
+from .utils import ( read_file, write_file )
 
 from openai import OpenAI
 
@@ -28,7 +28,7 @@ def main():
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages=messages,
-            tools=[ READ ]
+            tools=[ READ, WRITE ]
         )
 
         if not chat.choices or len(chat.choices) == 0:
@@ -46,7 +46,12 @@ def main():
                 if tool.function.name == "Read":
                     arguments_dict = json.loads(tool.function.arguments)
                     result = read_file(arguments_dict['file_path'])
-                messages.append({'role': 'tool', 'tool_call_id': tool.id, 'content': result})
+                    messages.append({'role': 'tool', 'tool_call_id': tool.id, 'content': result})
+
+                if tool.function.name == "Write":
+                    arguments_dict = json.loads(tool.function.arguments)
+                    result = write_file(arguments_dict['file_path'], arguments_dict['content'])
+                    messages.append({'role': 'tool', 'tool_call_id': tool.id, 'content': result})
         else:
             print(msg.content)
             running=False
