@@ -4,7 +4,7 @@ import sys
 import json
 
 from .config import *
-from .utils import ( read_file, write_file )
+from .utils import *
 
 from openai import OpenAI
 
@@ -28,13 +28,13 @@ def main():
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages=messages,
-            tools=[ READ, WRITE ]
+            tools=[ READ, WRITE, BASH ]
         )
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
 
-        print("Logs from your program will appear here!", file=sys.stderr)
+        # print("Logs from your program will appear here!", file=sys.stderr)
 
         msg = chat.choices[0].message
         tool_calls = msg.tool_calls
@@ -52,6 +52,13 @@ def main():
                     arguments_dict = json.loads(tool.function.arguments)
                     result = write_file(arguments_dict['file_path'], arguments_dict['content'])
                     messages.append({'role': 'tool', 'tool_call_id': tool.id, 'content': result})
+
+                if tool.function.name == "Bash":
+                    arguments_dict = json.loads(tool.function.arguments)
+                    result = bash(arguments_dict['command'])
+                    messages.append({'role': 'tool', 'tool_call_id': tool.id, 'content': result})
+            # print(result)
+            
         else:
             print(msg.content)
             running=False
