@@ -22,28 +22,34 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=[ READ ]
-    )
+    messages = [{"role": "user", "content": args.p}]
+    running = True
+    while running:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=[ READ ]
+        )
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    print("Logs from your program will appear here!", file=sys.stderr)
+        print("Logs from your program will appear here!", file=sys.stderr)
 
-    msg = chat.choices[0].message
-    tool_calls = msg.tool_calls
-    if tool_calls:
-        for tool in tool_calls:
-            if tool.function.name == "Read":
-                arguments_dict = json.loads(tool.function.arguments)
-                file_content = read_file(arguments_dict['file_path'])
-                print(file_content)
+        msg = chat.choices[0].message
+        tool_calls = msg.tool_calls
 
-    else:     
-       print(msg.content)
+        messages.append({'role': 'assistant', 'content': msg.content, 'tool_calls': msg.tool_calls})
+
+        if tool_calls:
+            for tool in tool_calls:
+                if tool.function.name == "Read":
+                    arguments_dict = json.loads(tool.function.arguments)
+                    result = read_file(arguments_dict['file_path'])
+                messages.append({'role': 'tool', 'tool_call_id': tool.id, 'content': result})
+        else:
+            print(msg.content)
+            running=False
 
 if __name__ == "__main__":
     main()
